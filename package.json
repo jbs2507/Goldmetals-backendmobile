@@ -1,0 +1,34 @@
+{
+  "name": "goldmetals-backend",
+  "version": "0.1.0",
+  "description": "API REST de GoldMetals (M&M Metals Gold S.A.S.) con Node.js, Express y PostgreSQL (Supabase)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node --test",
+    "crear-admin": "node scripts/crearAdmin.js",
+    "diagnostico": "node scripts/diagnostico.js",
+    "quitar-2fa": "node scripts/quitarDosPasos.js",
+    "respaldo": "node scripts/respaldo.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "docx": "^9.15.0",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "nodemailer": "^10.2.1",
+    "pdfkit": "^0.15.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
