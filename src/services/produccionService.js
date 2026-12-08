@@ -8,10 +8,13 @@ const MovimientoInventario = require('../models/MovimientoInventario');
 const Cliente = require('../models/Cliente');
 const Empleado = require('../models/Empleado');
 const Mina = require('../models/Mina');
+const Insumo = require('../models/Insumo');
 const { cacheAcopios, cacheInsumos } = require('./catalogosCache');
 const { validarCambioEstadoProduccion } = require('../validators/produccionValidator');
 const { UNIDAD_POR_TIPO } = require('../validators/insumoValidator');
-const { transaccion } = require('../config/db');
+const { transaccion, bloquear } = require('../config/db');
+const env = require('../config/env');
+const inventarioService = require('./inventarioService');
 const mailer = require('../utils/mailer');
 const Usuario = require('../models/Usuario');
 const UsuarioRol = require('../models/UsuarioRol');
@@ -220,6 +223,31 @@ async function cambiarEstado(id, body, actor) {
   if (id_empleado && (datos.estado === 'EN_PROCESO' || !orden.id_empleado)) await validarEmpleadoDisponible(id_empleado, id);
 
   await transaccion(async () => {
+    // Una sola producción a la vez por empleado: se bloquea y se vuelve a comprobar dentro de la transacción.
+    if (datos.estado === 'EN_PROCESO') {
+      await bloquear(`empleado:${id_empleado}`);
+      await validarEmpleadoDisponible(id_empleado, id);
+    }
+    // Solo el oro comprado se transforma en el lingote producido; los materiales polimetálicos se miden en g/t y no se descuentan.
+    const insumoProd = datos.estado === 'FINALIZADA' && env.PRODUCCION_DESCUENTA_MATERIA_PRIMA ? await Insumo.findById(detalle.id_insumo) : null;
+    if (insumoProd && insumoProd.tipo_insumo === 'ORO') {
+      await bloquear(`inventario:${detalle.id_insumo}:${pedido.id_acopio}`);
+      const libre = await inventarioService.existencias(detalle.id_insumo, pedido.id_acopio, null);
+      if (Number(detalle.cantidad) > libre + 1e-9) {
+        throw new ConflictoError(`No hay material suficiente para finalizar: se necesitan ${Number(detalle.cantidad)} y en este acopio hay ${Math.round(libre * 1e6) / 1e6} sin asignar a pedidos. Registra la compra o el ingreso del material primero`);
+      }
+      await MovimientoInventario.create({
+        id_acopio: pedido.id_acopio,
+        id_insumo: detalle.id_insumo,
+        id_mina: acopio ? acopio.id_mina ?? null : null,
+        id_usuario,
+        tipo_movimiento: 'AJUSTE_SALIDA',
+        cantidad: Number(detalle.cantidad),
+        fecha_movimiento: ahora,
+        id_orden_produccion: id,
+        estado: 'VIGENTE',
+      });
+    }
     await OrdenProduccion.update(id, {
       estado: datos.estado,
       ...(datos.estado === 'EN_PROCESO' || (datos.estado === 'FINALIZADA' && id_empleado) ? { id_empleado } : {}),

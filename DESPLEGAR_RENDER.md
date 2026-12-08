@@ -40,4 +40,5 @@ flutter build apk --release --dart-define=API_URL=https://TU-SERVICIO.onrender.c
 - **Supabase:** usa el *Session pooler* (compatible con IPv4, que es lo que usa Render). Máximo 15 conexiones en total: si tu PC y Render corren a la vez, deja `DB_POOL_MAX` en 5 o menos.
 - **Si cambias una variable** en Render, el servicio se reinicia solo.
 - **Primer administrador:** como la base ya existe, tus usuarios siguen igual. Si necesitas crear uno nuevo, usa la pestaña *Shell* de Render: `npm run crear-admin`.
+- **Probar la app móvil desde Chrome/Edge:** el navegador sí manda origen `localhost`; en producción está bloqueado. Agrega en Render `CORS_PERMITIR_LOCALHOST=true` solo mientras pruebas y quítalo después. La APK instalada no lo necesita.
 - **CORS:** la app móvil no envía "origen", así que no necesita configuración. Si algún día publicas una web, pon su dirección en `CORS_ORIGIN` (y `WEB_URL`).

@@ -24,7 +24,7 @@ async function preparar() {
   let oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO' && i.estado === 'ACTIVO');
   if (!oro) {
     const pr = await A('POST', '/api/proveedores', { tipo_proveedor: 'NATURAL', razon_social: 'Proveedor Multi', tipo_documento: 'CC', numero_documento: `${unico}9` });
-    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: acopio1.id_acopio, moneda: 'COP', detalles: [{ peso: '5', ley: '90', precio_unitario: '1000' }] })).status, 201);
+    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: acopio1.id_acopio, moneda: 'COP', detalles: [{ peso: '100000', ley: '90', precio_unitario: '1000' }] })).status, 201);
     oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO');
   }
   assert.equal((await A('POST', '/api/inventario/materiales', { nombre: `Arena multi ${unico} ${n}`, cantidad: '10', id_mina: acopio1.id_mina, id_acopio: acopio1.id_acopio, fecha_ingreso: hoy })).status, 201);

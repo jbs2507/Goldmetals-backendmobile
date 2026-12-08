@@ -7,7 +7,7 @@ const { validarAbono } = require('../validators/abonoValidator');
 const { validarAnulacion } = require('../validators/materialValidator');
 const { aHoraColombia, redondear2 } = require('../validators/pedidoValidator');
 const { codigoAbono, codigoPedido } = require('../utils/codigoAbono');
-const { transaccion } = require('../config/db');
+const { transaccion, bloquear } = require('../config/db');
 const { ValidationError, NotFoundError, ConflictoError } = require('../errors');
 
 /**
@@ -109,6 +109,13 @@ async function crear(body, actor) {
 
   const id_usuario = actor ? actor.id_usuario : null;
   const creado = await transaccion(async () => {
+    // Dos abonos al mismo pedido a la vez: el segundo espera y vuelve a leer el saldo que dejó el primero.
+    await bloquear(`pedido:${pedido.id_pedido}`);
+    const vigente = await Pedido.findById(pedido.id_pedido);
+    const saldoVigente = redondear2(Number(vigente.valor_total) - Number(vigente.valor_pagado));
+    if (saldoVigente <= 0) throw new ConflictoError('El pedido ya está pagado al 100 %');
+    if (datos.valor > saldoVigente + 1e-9) throw invalido('valor', `El abono no puede superar el saldo pendiente (${saldoVigente} ${pedido.moneda})`);
+    pedido.valor_pagado = vigente.valor_pagado;
     const abono = await Abono.create({
       id_pedido: pedido.id_pedido,
       id_usuario,

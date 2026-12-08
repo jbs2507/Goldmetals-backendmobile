@@ -550,7 +550,7 @@ test('pedidos y producción: la orden nace del pedido y al finalizar entra al in
   let oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO' && i.estado === 'ACTIVO');
   if (!oro) {
     const pr = await A('POST', '/api/proveedores', { tipo_proveedor: 'NATURAL', razon_social: 'Proveedor Pedido', tipo_documento: 'CC', numero_documento: '66007711' });
-    const co = await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '5', ley: '90', precio_unitario: '1000' }] });
+    const co = await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '100000', ley: '90', precio_unitario: '1000' }] });
     assert.equal(co.status, 201);
     oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO');
   }
@@ -650,7 +650,10 @@ test('pedidos y producción: la orden nace del pedido y al finalizar entra al in
   assert.equal(fin0.cuerpo.registros.length, 1);
   assert.equal(fin0.cuerpo.registros[0].id_empleado, emp1); // el empleado que quedó a cargo
   assert.equal(fin0.cuerpo.fecha_finalizacion, hoy);
-  const entradas = (await A('GET', '/api/inventario')).cuerpo.filter((m) => m.id_orden_produccion === ordenes[0].id_orden_produccion);
+  const movsOrden = (await A('GET', '/api/inventario')).cuerpo.filter((m) => m.id_orden_produccion === ordenes[0].id_orden_produccion);
+  // El oro comprado sale en el lingote producido: una salida de material libre (20 g) y la entrada del producto.
+  assert.deepEqual(movsOrden.map((m) => m.tipo_movimiento).sort(), ['AJUSTE_SALIDA', 'ENTRADA_PRODUCCION']);
+  const entradas = movsOrden.filter((m) => m.tipo_movimiento === 'ENTRADA_PRODUCCION');
   assert.equal(entradas.length, 1);
   assert.equal(entradas[0].tipo_movimiento, 'ENTRADA_PRODUCCION');
   assert.equal(entradas[0].cantidad, 20);
@@ -705,8 +708,13 @@ test('ventas de pedido: exige pedido LISTO y pagado al 100 %, descuenta el inven
   if (!oro) {
     // El insumo oro lo crea la primera compra.
     const pr = await A('POST', '/api/proveedores', { tipo_proveedor: 'NATURAL', razon_social: 'Proveedor Venta Pedido', tipo_documento: 'CC', numero_documento: '44007711' });
-    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '5', ley: '90', precio_unitario: '1000' }] })).status, 201);
+    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '100000', ley: '90', precio_unitario: '1000' }] })).status, 201);
     oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO');
+  }
+  // El oro comprado sale en el lingote producido: se compra de sobra para que las producciones de esta prueba tengan material.
+  {
+    const prx = await A('POST', '/api/proveedores', { tipo_proveedor: 'NATURAL', razon_social: `Proveedor Surtido ${Date.now()}`, tipo_documento: 'CC', numero_documento: String(Date.now()).slice(-9) });
+    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: prx.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '100000', ley: '90', precio_unitario: '1000' }] })).status, 201);
   }
   const acopio1 = (await A('GET', '/api/catalogos/acopios')).cuerpo.find((a) => a.id_acopio === 1);
   assert.equal((await A('POST', '/api/inventario/materiales', { nombre: 'Arena venta pedido', cantidad: '10', id_mina: acopio1.id_mina, id_acopio: 1, fecha_ingreso: hoy })).status, 201);
@@ -937,8 +945,13 @@ test('pedido con dos productos: cada producción por su cuenta, el pedido queda 
   let oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO' && i.estado === 'ACTIVO');
   if (!oro) {
     const pr = await A('POST', '/api/proveedores', { tipo_proveedor: 'NATURAL', razon_social: 'Proveedor Dos Productos', tipo_documento: 'CC', numero_documento: '33007711' });
-    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '5', ley: '90', precio_unitario: '1000' }] })).status, 201);
+    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: pr.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '100000', ley: '90', precio_unitario: '1000' }] })).status, 201);
     oro = (await A('GET', '/api/insumos')).cuerpo.find((i) => i.tipo_insumo === 'ORO');
+  }
+  // El oro comprado sale en el lingote producido: se compra de sobra para que las producciones de esta prueba tengan material.
+  {
+    const prx = await A('POST', '/api/proveedores', { tipo_proveedor: 'NATURAL', razon_social: `Proveedor Surtido ${Date.now()}`, tipo_documento: 'CC', numero_documento: String(Date.now()).slice(-9) });
+    assert.equal((await A('POST', '/api/compras', { fecha_compra: hoy, id_proveedor: prx.cuerpo.id_proveedor, id_acopio: 1, moneda: 'COP', detalles: [{ peso: '100000', ley: '90', precio_unitario: '1000' }] })).status, 201);
   }
   const acopio1 = (await A('GET', '/api/catalogos/acopios')).cuerpo.find((a) => a.id_acopio === 1);
   assert.equal((await A('POST', '/api/inventario/materiales', { nombre: 'Arena dos productos', cantidad: '10', id_mina: acopio1.id_mina, id_acopio: 1, fecha_ingreso: hoy })).status, 201);

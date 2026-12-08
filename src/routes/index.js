@@ -1,6 +1,9 @@
 const express = require('express');
 
 const router = express.Router();
+const { paginacion } = require('../middlewares/paginacion');
+
+router.use(paginacion); // ?limite=50&pagina=2 en cualquier listado (opcional)
 
 router.use('/health', require('./healthRoutes'));
 router.use('/auth', require('./authRoutes'));

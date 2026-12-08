@@ -33,6 +33,12 @@ services:
         value: http://localhost:5173
       - key: WEB_URL
         value: http://localhost:5173
+      # true SOLO mientras pruebas la app móvil desde Chrome/Edge (el navegador manda "localhost" como origen). La APK no lo necesita.
+      - key: CORS_PERMITIR_LOCALHOST
+        value: "false"
+      # El oro comprado sale del inventario al venderse o al irse en el lingote producido (confirmado por el cliente). "false" lo apaga.
+      - key: PRODUCCION_DESCUENTA_MATERIA_PRIMA
+        value: "true"
       - key: ADMIN_EMAIL
         value: admin@mmmetalsgold.com
       # Estas las escribes tú en el panel de Render (por seguridad no van en el repositorio):

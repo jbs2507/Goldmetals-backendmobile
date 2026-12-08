@@ -10,7 +10,7 @@ const inventarioService = require('./inventarioService');
 const { cacheAcopios, cacheInsumos } = require('./catalogosCache');
 const { validarVenta, validarCambioEstadoVenta } = require('../validators/ventaValidator');
 const { UNIDAD_POR_TIPO } = require('../validators/insumoValidator');
-const { transaccion } = require('../config/db');
+const { transaccion, bloquear } = require('../config/db');
 const { hoyISO } = require('../utils/fechaUtils');
 const { ValidationError, NotFoundError, ConflictoError } = require('../errors');
 
@@ -228,6 +228,9 @@ async function crear(body, actor) {
   ]);
 
   const { venta, rastro } = await transaccion(async () => {
+    // Se bloquea el oro de ese acopio y se vuelve a comprobar dentro de la transacción: si dos ventas llegan a la vez, la segunda espera y ve lo que dejó la primera.
+    await bloquear(`inventario:${origen.insumo.id_insumo}:${origen.acopio.id_acopio}`);
+    await exigirExistencias(origen.insumo, origen.acopio, datos.cantidad, null, origen.id_pedido);
     // Al registrarse, el pago y la producción ya están completos: la directa no pasa por pedido, y la de pedido exige que esté LISTO y pagado.
     const venta = await Venta.create({
       ...camposVenta(datos, origen),
@@ -289,6 +292,8 @@ async function actualizar(id, body, actor) {
   await exigirExistencias(origen.insumo, origen.acopio, datos.cantidad, actual, origen.id_pedido);
 
   await transaccion(async () => {
+    await bloquear(`inventario:${origen.insumo.id_insumo}:${origen.acopio.id_acopio}`);
+    await exigirExistencias(origen.insumo, origen.acopio, datos.cantidad, actual, origen.id_pedido);
     await Venta.update(id, { ...camposVenta(datos, origen), estado, fecha_actualizacion: new Date().toISOString() });
     // La salida del inventario sigue a la venta (acopio, insumo, cantidad...).
     await MovimientoInventario.updateWhere(

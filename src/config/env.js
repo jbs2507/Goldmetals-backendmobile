@@ -45,6 +45,12 @@ const env = {
   // Correo del administrador principal (la cuenta que nadie puede editar, inactivar ni eliminar desde Usuarios).
   // Lo fija `npm run crear-admin` en el .env. Las pruebas automáticas siempre usan el de ejemplo.
   ADMIN_EMAIL: NODE_ENV === 'test' ? 'admin@mmmetalsgold.com' : String(process.env.ADMIN_EMAIL || 'admin@mmmetalsgold.com').trim().toLowerCase(),
+  // En producción el CORS solo acepta CORS_ORIGIN. Pon CORS_PERMITIR_LOCALHOST=true solo mientras pruebas la app móvil desde Chrome/Edge.
+  CORS_PERMITIR_LOCALHOST: NODE_ENV !== 'production' || String(process.env.CORS_PERMITIR_LOCALHOST || '').toLowerCase() === 'true',
+  // El oro comprado sale del inventario cuando se vende o cuando se va en el lingote producido: al finalizar una producción se descuenta
+  // el material libre del mismo insumo y acopio (salida AJUSTE_SALIDA) además de dar entrada al producto. Encendido por defecto;
+  // PRODUCCION_DESCUENTA_MATERIA_PRIMA=false lo apaga (la producción solo suma, comportamiento anterior).
+  PRODUCCION_DESCUENTA_MATERIA_PRIMA: String(process.env.PRODUCCION_DESCUENTA_MATERIA_PRIMA || 'true').toLowerCase() !== 'false',
   JWT_SECRET: process.env.JWT_SECRET || 'secreto_solo_para_desarrollo',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '8h',
   // Duración del token cuando el usuario marca "Recordarme"

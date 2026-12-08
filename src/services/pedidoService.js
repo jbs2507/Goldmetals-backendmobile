@@ -107,6 +107,8 @@ function aPublico(p, ctx) {
     valor_total: valorTotal,
     valor_pagado: valorPagado,
     saldo_pendiente: redondear2(valorTotal - valorPagado),
+    // Pedido anulado con dinero recibido: lo que hay que devolver al cliente (el sistema no mueve dinero; sirve para que el administrador lo gestione).
+    devolucion_pendiente: p.estado === 'ANULADO' ? redondear2(valorPagado) : 0,
     porcentaje_pago_inicial: aNumero(p.porcentaje_pago_inicial),
     detalles,
     abonos,
@@ -328,6 +330,8 @@ async function cambiarEstado(id, body, actor) {
       const pendientes = detalles.length
         ? await OrdenProduccion.findAll({ id_detalle_pedido: en(detalles.map((d) => d.id_detalle_pedido)), estado: en(['PENDIENTE', 'EN_PROCESO']) })
         : [];
+      // Lo que Producción ya entregó al inventario para este pedido deja de estar atado a él: pasa al material libre y se puede vender directo.
+      await MovimientoInventario.updateWhere({ id_pedido: id, tipo_movimiento: 'ENTRADA_PRODUCCION', estado: 'VIGENTE' }, { id_pedido: null });
       for (const o of pendientes) {
         await OrdenProduccion.update(o.id_orden_produccion, { estado: 'ANULADA' });
         await HistorialProduccion.create({ id_orden_produccion: o.id_orden_produccion, estado: 'ANULADA', motivo: `Pedido anulado: ${motivo}`.slice(0, 255), id_usuario, fecha: ahora });

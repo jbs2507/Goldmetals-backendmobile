@@ -195,4 +195,14 @@ async function transaccion(fn) {
   }
 }
 
-module.exports = { conectar, desconectar, query, transaccion };
+/**
+ * Bloqueo de aviso dentro de una transacción: quien llegue segundo con la misma clave espera a que la primera termine
+ * (se libera solo al hacer COMMIT o ROLLBACK). Sirve para que dos personas no vendan el mismo oro ni abonen el mismo saldo a la vez.
+ * Sin transacción o sin PostgreSQL (pruebas en memoria) no hace nada.
+ */
+async function bloquear(clave) {
+  if (env.DB_MODE !== 'postgres' || !almacen.getStore()) return;
+  await query('SELECT pg_advisory_xact_lock(hashtext($1))', [String(clave)]);
+}
+
+module.exports = { conectar, desconectar, query, transaccion, bloquear };
